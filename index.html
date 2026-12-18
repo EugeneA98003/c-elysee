@@ -181,6 +181,31 @@
       transform: scale(0.96);
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .fullscreen-btn {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .fullscreen-btn span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fullscreen-btn.active {
+      border-color: var(--accent-primary);
+      background: var(--accent-primary-soft);
+      color: var(--accent-primary);
+    }
+
     /* ==========================================================================
        4. КОНТЕЙНЕР ВКЛАДОК ТА КАРТОК
        ========================================================================== */
@@ -734,16 +759,27 @@
       </div>
     </div>
 
-    <!-- Кнопка перемикання теми (мінімалістичні лінійні іконки Сонця / Місяця) -->
-    <button class="theme-btn" id="themeToggle" type="button" aria-label="Перемкнути тему">
-      <span id="themeIconWrap">
-        <svg class="icon icon-sm" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-        </svg>
-      </span>
-      <span id="themeLabel">Світла</span>
-    </button>
+    <div class="header-actions">
+      <!-- Кнопка перемикання повноекранного режиму -->
+      <button class="theme-btn fullscreen-btn" id="fullscreenToggle" type="button" aria-label="Увімкнути повноекранний режим" title="Увімкнути повноекранний режим" aria-pressed="false">
+        <span id="fullscreenIconWrap">
+          <svg class="icon icon-sm" viewBox="0 0 24 24">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </span>
+      </button>
+
+      <!-- Кнопка перемикання теми (мінімалістичні лінійні іконки Сонця / Місяця) -->
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Перемкнути тему">
+        <span id="themeIconWrap">
+          <svg class="icon icon-sm" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </span>
+        <span id="themeLabel">Світла</span>
+      </button>
+    </div>
   </header>
 
   <main class="container">
@@ -1447,6 +1483,54 @@
       const nextTheme = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(nextTheme);
     });
+
+    /* ========================================================================
+       1.1. ПЕРЕМИКАННЯ ПОВНОЕКРАННОГО РЕЖИМУ
+       ======================================================================== */
+    const fullscreenToggle = document.getElementById("fullscreenToggle");
+    const fullscreenIconWrap = document.getElementById("fullscreenIconWrap");
+
+    const expandIcon = `<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`;
+    const collapseIcon = `<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M16 21v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`;
+
+    function isFullscreenActive() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFullscreenUI() {
+      const active = isFullscreenActive();
+      fullscreenToggle.classList.toggle("active", active);
+      fullscreenToggle.setAttribute("aria-pressed", String(active));
+      const label = active ? "Вийти з повноекранного режиму" : "Увімкнути повноекранний режим";
+      fullscreenToggle.setAttribute("aria-label", label);
+      fullscreenToggle.setAttribute("title", label);
+      fullscreenIconWrap.innerHTML = active ? collapseIcon : expandIcon;
+    }
+
+    fullscreenToggle.addEventListener("click", async () => {
+      try {
+        if (!isFullscreenActive()) {
+          if (document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          } else if (document.documentElement.webkitRequestFullscreen) {
+            await document.documentElement.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (e) {
+        // Ігноруємо помилку у заблокованому iframe або WebView
+      }
+      updateFullscreenUI();
+    });
+
+    document.addEventListener("fullscreenchange", updateFullscreenUI);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenUI);
+    updateFullscreenUI();
 
     /* ========================================================================
        2. НАВІГАЦІЯ МІЖ ВКЛАДКАМИ
